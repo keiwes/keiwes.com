@@ -1,9 +1,9 @@
 // Opens instantly from the saved copy, then refreshes it in the background.
 // A change you upload shows up the second time the app is opened.
-const CACHE = 'family-v6';
+const CACHE = 'family-v7';
 const FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png',
   'audio/Keith.m4a', 'audio/Leah.m4a', 'audio/William.m4a', 'audio/Wyatt.m4a',
-  'photos/Keith.jpg', 'photos/Leah.jpg', 'photos/William.webp', 'photos/Wyatt.webp'];
+  ...['Keith', 'Leah', 'William', 'Wyatt'].flatMap(n => [`photos/${n}.webp`, `photos/${n}-white.webp`])];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

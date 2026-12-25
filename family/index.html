@@ -33,19 +33,20 @@ if (/^http/.test(location.protocol) && !/\/$|\.html$/.test(location.pathname)) l
   }
   button:nth-child(even) { left: var(--u); clip-path: inset(-20% -60% 0 0); }
   button:nth-child(-n+2) { bottom: calc(var(--lift) * var(--u)); height: calc(var(--back) * var(--u)); z-index: 0; }
-  /* --x is the middle of the face, so faces stay centered when shoulders are cropped. */
-  img {
-    /* Shirts dissolve into the white instead of ending in a hard line. */
-    -webkit-mask-image: linear-gradient(#000 64%, #000c 76%, #0005 89%, transparent); mask-image: linear-gradient(#000 64%, #000c 76%, #0005 89%, transparent);
-    position: absolute; bottom: 0; left: 50%; width: auto; max-width: none; height: 100%;
+  /* Photos are transparent cutouts with the shirt fade built in, so there is no box or mask to show.
+     --x is the middle of the face, so faces stay centered when shoulders are cropped. */
+  .person {
+    position: absolute; bottom: 0; left: 50%; height: 100%; aspect-ratio: var(--ratio);
     transform: translateX(calc(var(--x) * -1%)); transform-origin: calc(var(--x) * 1%) bottom;
-    filter: contrast(1) brightness(1); transition: transform .35s ease, filter .35s ease; pointer-events: none;
+    transition: transform .35s ease; will-change: transform; pointer-events: none;
   }
-  /* Lightens to 38% strength while staying solid, so nobody shows through the person in front. */
-  main:has(.playing) button:not(.playing) img { filter: contrast(.2346) brightness(1.62); }
-  .playing img { transform: translateX(calc(var(--x) * -1%)) scale(1.06); }
+  img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* A white copy of the same shape sits on top. Raising its opacity lightens the person evenly, and they stay solid. */
+  .white { opacity: 0; transition: opacity .35s ease; will-change: opacity; }
+  main:has(.playing) button:not(.playing) .white { opacity: .62; }
+  .playing .person { transform: translateX(calc(var(--x) * -1%)) scale(1.06); }
   button:focus-visible { outline: 3px solid #000; outline-offset: -3px; }
-  @media (prefers-reduced-motion: reduce) { img { transition: none; } .playing img { transform: translateX(calc(var(--x) * -1%)); } }
+  @media (prefers-reduced-motion: reduce) { .person, .white { transition: none; } .playing .person { transform: translateX(calc(var(--x) * -1%)); } }
   #error { position: fixed; inset: 40% 24px auto; padding: 16px; border-radius: 12px; background: #222; color: #fff; font: 1rem/1.4 -apple-system, system-ui, sans-serif; text-align: center; }
 </style>
 </head>
@@ -57,8 +58,8 @@ if (/^http/.test(location.protocol) && !/\/$|\.html$/.test(location.pathname)) l
 const PEOPLE = [
   { name: 'Keith', x: 52, w: 644, h: 528 },
   { name: 'Leah', x: 50, w: 643, h: 528 },
-  { name: 'William', x: 48, w: 430, h: 528, ext: 'webp' },
-  { name: 'Wyatt', x: 53, w: 465, h: 528, ext: 'webp' },
+  { name: 'William', x: 48, w: 430, h: 528 },
+  { name: 'Wyatt', x: 53, w: 465, h: 528 },
 ];
 
 // Play even when the phone is set to silent.
@@ -68,11 +69,12 @@ const grid = document.querySelector('main');
 const errorBox = document.getElementById('error');
 let current = null;
 
-const tiles = PEOPLE.map(({ name, x, w, h, ext = 'jpg' }) => {
+const tiles = PEOPLE.map(({ name, x, w, h }) => {
   const button = document.createElement('button');
   button.type = 'button';
   button.style.setProperty('--x', x);
-  button.innerHTML = `<img src="photos/${name}.${ext}" width="${w}" height="${h}" alt="" draggable="false">`;
+  button.style.setProperty('--ratio', `${w} / ${h}`);
+  button.innerHTML = `<span class="person"><img src="photos/${name}.webp" alt="" draggable="false"><img class="white" src="photos/${name}-white.webp" alt="" draggable="false"></span>`;
   const audio = new Audio(`audio/${name}.m4a`);
   audio.preload = 'auto';
   const tile = { name, button, audio };
